@@ -106,6 +106,19 @@ All errors return JSON: `{timestamp, status, error, message, fieldErrors?}`.
 8. Database — run `SHOW TABLES;` / queries in MySQL Workbench against `restaurant_db`
    (schema in `database/schema.sql`, ER diagram in `database/ER-Diagram.md`).
 
+## Deploy (free PaaS, single service)
+
+The root `Dockerfile` builds the Angular app, embeds it in the Spring Boot jar,
+and serves frontend + API from one process on `${PORT}`.
+
+1. Push this repo to GitHub.
+2. On Render/Railway, create a web service from the repo with runtime **Docker**.
+3. Set env var `SPRING_PROFILES_ACTIVE=h2` for the free demo (in-memory DB,
+   seeded on startup, resets on restart). For persistent MySQL instead, remove
+   that var and set `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`.
+4. Deploy and open the service URL — free tiers sleep when idle, so the first
+   load after a break can take a minute.
+
 ## Scope (per brief)
 
 In scope: menu, tables, customers, reservations, daily list/occupancy.

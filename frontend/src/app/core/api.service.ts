@@ -7,7 +7,9 @@ import { Customer, DashboardSummary, DiningTable, MenuCategory, MenuItem, Reserv
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
-  private base = 'http://localhost:8080/api';
+  // Relative base: same origin in production (Spring Boot serves the built Angular
+  // app); in local dev, `ng serve` proxies /api to localhost:8080 (see src/proxy.conf.json).
+  private base = '/api';
 
   // Menu categories
   categories(): Observable<MenuCategory[]> { return this.http.get<MenuCategory[]>(`${this.base}/menu-categories`); }

@@ -1,4 +1,6 @@
 backend/target/
+# Built Angular assets copied here only for local production runs (see Dockerfile)
+backend/src/main/resources/static/
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
