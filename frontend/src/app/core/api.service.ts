@@ -1,0 +1,75 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Customer, DashboardSummary, DiningTable, MenuCategory, MenuItem, Reservation } from './models';
+
+/** Central HTTP service — every backend call in the app goes through here. */
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private http = inject(HttpClient);
+  private base = 'http://localhost:8080/api';
+
+  // Menu categories
+  categories(): Observable<MenuCategory[]> { return this.http.get<MenuCategory[]>(`${this.base}/menu-categories`); }
+  createCategory(body: Partial<MenuCategory>): Observable<MenuCategory> { return this.http.post<MenuCategory>(`${this.base}/menu-categories`, body); }
+  updateCategory(id: number, body: Partial<MenuCategory>): Observable<MenuCategory> { return this.http.put<MenuCategory>(`${this.base}/menu-categories/${id}`, body); }
+  deleteCategory(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/menu-categories/${id}`); }
+
+  // Menu items
+  menuItems(): Observable<MenuItem[]> { return this.http.get<MenuItem[]>(`${this.base}/menu-items`); }
+  createMenuItem(body: Partial<MenuItem>): Observable<MenuItem> { return this.http.post<MenuItem>(`${this.base}/menu-items`, body); }
+  updateMenuItem(id: number, body: Partial<MenuItem>): Observable<MenuItem> { return this.http.put<MenuItem>(`${this.base}/menu-items/${id}`, body); }
+  deleteMenuItem(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/menu-items/${id}`); }
+
+  // Dining tables
+  tables(): Observable<DiningTable[]> { return this.http.get<DiningTable[]>(`${this.base}/dining-tables`); }
+  createTable(body: Partial<DiningTable>): Observable<DiningTable> { return this.http.post<DiningTable>(`${this.base}/dining-tables`, body); }
+  updateTable(id: number, body: Partial<DiningTable>): Observable<DiningTable> { return this.http.put<DiningTable>(`${this.base}/dining-tables/${id}`, body); }
+  deleteTable(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/dining-tables/${id}`); }
+
+  // Customers
+  customers(): Observable<Customer[]> { return this.http.get<Customer[]>(`${this.base}/customers`); }
+  createCustomer(body: Partial<Customer>): Observable<Customer> { return this.http.post<Customer>(`${this.base}/customers`, body); }
+  updateCustomer(id: number, body: Partial<Customer>): Observable<Customer> { return this.http.put<Customer>(`${this.base}/customers/${id}`, body); }
+  deleteCustomer(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/customers/${id}`); }
+
+  // Reservations
+  reservations(date?: string, status?: string): Observable<Reservation[]> {
+    let p = new HttpParams();
+    if (date) p = p.set('date', date);
+    if (status) p = p.set('status', status);
+    return this.http.get<Reservation[]>(`${this.base}/reservations`, { params: p });
+  }
+  createReservation(body: any): Observable<Reservation> { return this.http.post<Reservation>(`${this.base}/reservations`, body); }
+  updateReservation(id: number, body: any): Observable<Reservation> { return this.http.put<Reservation>(`${this.base}/reservations/${id}`, body); }
+  deleteReservation(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/reservations/${id}`); }
+  setReservationStatus(id: number, status: string): Observable<Reservation> {
+    return this.http.put<Reservation>(`${this.base}/reservations/${id}/status`, { status });
+  }
+  checkIn(id: number): Observable<Reservation> { return this.http.put<Reservation>(`${this.base}/reservations/${id}/check-in`, {}); }
+  cancelReservation(id: number): Observable<Reservation> { return this.http.put<Reservation>(`${this.base}/reservations/${id}/cancel`, {}); }
+
+  /** Tables free for a slot — used live in the booking form. */
+  availability(date: string, startTime: string, endTime: string, guestCount?: number): Observable<DiningTable[]> {
+    let p = new HttpParams().set('date', date).set('startTime', startTime).set('endTime', endTime);
+    if (guestCount) p = p.set('guestCount', guestCount);
+    return this.http.get<DiningTable[]>(`${this.base}/reservations/availability`, { params: p });
+  }
+
+  dashboardSummary(date?: string): Observable<DashboardSummary> {
+    const p = date ? new HttpParams().set('date', date) : undefined;
+    return this.http.get<DashboardSummary>(`${this.base}/dashboard/summary`, { params: p });
+  }
+
+  /** Extract a readable message from Spring error JSON. */
+  static errorMessage(err: any): string {
+    const e = err?.error;
+    if (e?.fieldErrors) {
+      const first = Object.entries(e.fieldErrors)[0];
+      if (first) return `${first[0]}: ${first[1]}`;
+    }
+    if (e?.message) return e.message;
+    if (err?.status === 0) return 'Cannot reach the backend. Start Spring Boot on port 8080 (see README).';
+    return `Request failed (${err?.status ?? 'unknown'}).`;
+  }
+}
