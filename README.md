@@ -4,9 +4,6 @@ A working Angular + Spring Boot + MySQL application for one restaurant location:
 manage menu categories/items, dining tables and customers, and book reservations
 with automatic time-slot conflict and table-capacity checking.
 
-> **Fill in your details:** Group/Team/Batch: ______ · Student name: ______ ·
-> Student ID: ______ · Course/Lab: ______ · Submission date: ______
-
 ## Project layout
 
 ```
