@@ -1,0 +1,112 @@
+# Restaurant Table Reservation and Menu Management System
+
+A working Angular + Spring Boot + MySQL application for one restaurant location:
+manage menu categories/items, dining tables and customers, and book reservations
+with automatic time-slot conflict and table-capacity checking.
+
+> **Fill in your details:** Group/Team/Batch: ______ · Student name: ______ ·
+> Student ID: ______ · Course/Lab: ______ · Submission date: ______
+
+## Project layout
+
+```
+backend/    Spring Boot 3.3 (Java 21) — controller → service → Spring Data JPA → MySQL
+frontend/   Angular 22 (standalone components, Router, reactive forms, HttpClient) + Bootstrap 5
+database/   schema.sql (MySQL DDL with FKs), sample-data.sql, ER-Diagram.md
+postman/    restaurant-reservation.postman_collection.json
+```
+
+## Prerequisites
+
+- Java 21, Maven 3.9+, Node 18+, MySQL 8 (running on `localhost:3306`)
+
+## 1. Database setup
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+This creates `restaurant_db` with the five InnoDB tables, primary/foreign keys,
+unique constraints and CHECK constraints. (The app can also create/update the
+tables itself via JPA `ddl-auto=update` and the JDBC URL uses
+`createDatabaseIfNotExist=true`.)
+
+## 2. Backend (Spring Boot, port 8080)
+
+Set your MySQL credentials through environment variables (defaults are
+`root` / `root` in `backend/src/main/resources/application.properties`):
+
+```powershell
+# PowerShell
+$env:DB_USERNAME = "root"; $env:DB_PASSWORD = "your-password"
+cd backend; mvn spring-boot:run
+```
+
+On first run with an empty database, demo data is seeded automatically
+(3 categories, 7 menu items, 6 tables, 4 customers, sample reservations).
+
+**No-MySQL fallback for a quick demo** (in-memory H2, data resets on restart):
+`mvn spring-boot:run -Dspring-boot.run.profiles=h2`
+
+Tests: `mvn test` — includes overlap-rejection, back-to-back-allowed,
+over-capacity and cancel-frees-slot tests.
+
+## 3. Frontend (Angular, port 4200)
+
+```bash
+cd frontend
+npm install
+npm start          # or: node node_modules/@angular/cli/bin/ng.js serve
+```
+
+Open http://localhost:4200 — you land on the dashboard.
+
+> Windows note: if your folder path contains `&` (e.g. `L&T_project`), npm's
+> `ng` shim can break. Use the direct `node …/ng.js serve` command above.
+
+## 4. Verify with Postman
+
+Import `postman/restaurant-reservation.postman_collection.json`. It contains
+valid requests plus the two rejection cases (overlap → 409, over-capacity → 400).
+
+## REST API summary
+
+| Resource | Endpoints |
+|---|---|
+| `/api/menu-categories` | GET list/by-id, POST, PUT, DELETE (blocked if items exist) |
+| `/api/menu-items` | GET list/by-id, POST, PUT, DELETE |
+| `/api/dining-tables` | GET list/by-id, POST, PUT, DELETE (blocked with upcoming reservations) |
+| `/api/customers` | GET list/by-id, POST, PUT, DELETE (blocked with upcoming reservations) |
+| `/api/reservations` | GET list (`?date=`, `?status=`), by-id, POST, PUT, DELETE |
+| `/api/reservations/availability?date=&startTime=&endTime=&guestCount=` | free ACTIVE tables for a slot |
+| `/api/reservations/{id}/check-in` · `/cancel` · `/status` | PUT status actions (SEATED / CANCELLED / any) |
+| `/api/dashboard/summary?date=` | counts: reservations today, occupancy, completed/cancelled/no-show |
+
+All errors return JSON: `{timestamp, status, error, message, fieldErrors?}`.
+
+## Business rules implemented (service layer)
+
+- A table cannot have overlapping **BOOKED/SEATED** reservations (back-to-back is allowed).
+- `guestCount` must not exceed the table's seating capacity.
+- End time must be after start time; reservation date cannot be in the past.
+- OUT_OF_SERVICE tables cannot be booked; cancelling frees the slot immediately.
+- Tables/customers with upcoming reservations cannot be deleted (409 with guidance);
+  categories with menu items cannot be deleted.
+- Reservation codes are generated as `RSV-YYYYMMDD-NNN`.
+
+## Screenshots for submission (Section 7 of the brief)
+
+1. Project structure — this repository layout / IDE project tree.
+2. Dashboard — http://localhost:4200 (today's timeline + table occupancy).
+3. Create — add a menu item or a reservation and show the saved row.
+4. Read/list — searchable list pages + reservation detail row (eye button).
+5. Update — edit a record and refresh to show it persisted.
+6. Delete/status — cancel a reservation (slot frees up) or delete a menu item.
+7. API/backend — Postman collection in `postman/` (GET/POST/PUT/DELETE + 409/400 cases).
+8. Database — run `SHOW TABLES;` / queries in MySQL Workbench against `restaurant_db`
+   (schema in `database/schema.sql`, ER diagram in `database/ER-Diagram.md`).
+
+## Scope (per brief)
+
+In scope: menu, tables, customers, reservations, daily list/occupancy.
+Excluded: online ordering, payments, delivery, POS billing, kitchen operations, login/security.
