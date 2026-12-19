@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "Restaurant Reservation API",
+    "description": "Restaurant Table Reservation and Menu Management System. Base URL variable: {{baseUrl}} (default http://localhost:8080). Tip: create a category/customer/table first, copy their ids, then book a reservation. Overlapping booking on the same table+slot and guestCount above capacity must return 409/400.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:8080" }],
+  "item": [
+    {
+      "name": "Dashboard summary",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/dashboard/summary", "host": ["{{baseUrl}}"], "path": ["api", "dashboard", "summary"] } }
+    },
+    {
+      "name": "List menu categories",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/menu-categories", "host": ["{{baseUrl}}"], "path": ["api", "menu-categories"] } }
+    },
+    {
+      "name": "Create menu category",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Starters\",\n  \"description\": \"Small plates and soups\",\n  \"active\": true\n}" },
+        "url": { "raw": "{{baseUrl}}/api/menu-categories", "host": ["{{baseUrl}}"], "path": ["api", "menu-categories"] }
+      }
+    },
+    {
+      "name": "List menu items",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/menu-items", "host": ["{{baseUrl}}"], "path": ["api", "menu-items"] } }
+    },
+    {
+      "name": "Create menu item",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"MAIN-99\",\n  \"itemName\": \"Test Dish\",\n  \"categoryId\": 1,\n  \"price\": 299.00,\n  \"dietaryLabel\": \"Vegetarian\",\n  \"availabilityStatus\": \"AVAILABLE\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/menu-items", "host": ["{{baseUrl}}"], "path": ["api", "menu-items"] }
+      }
+    },
+    {
+      "name": "List dining tables",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/dining-tables", "host": ["{{baseUrl}}"], "path": ["api", "dining-tables"] } }
+    },
+    {
+      "name": "Create customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Test Guest\",\n  \"phone\": \"9876501234\",\n  \"email\": \"guest@example.com\",\n  \"notes\": \"Window seat\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api", "customers"] }
+      }
+    },
+    {
+      "name": "Check availability",
+      "description": "Replace the date with a future date (yyyy-MM-dd). Returns ACTIVE tables free for the slot that seat guestCount or more.",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/reservations/availability?date=2026-12-20&startTime=19:00&endTime=21:00&guestCount=2", "host": ["{{baseUrl}}"], "path": ["api", "reservations", "availability"], "query": [
+        { "key": "date", "value": "2026-12-20" }, { "key": "startTime", "value": "19:00" }, { "key": "endTime", "value": "21:00" }, { "key": "guestCount", "value": "2" }
+      ] } }
+    },
+    {
+      "name": "Create reservation (valid)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"customerId\": 1,\n  \"tableId\": 1,\n  \"reservationDate\": \"2026-12-20\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2,\n  \"status\": \"BOOKED\",\n  \"specialRequest\": \"Window seat\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/reservations", "host": ["{{baseUrl}}"], "path": ["api", "reservations"] }
+      }
+    },
+    {
+      "name": "Create reservation (OVERLAP — expect 409)",
+      "description": "Same table/date overlapping the previous request. Expected 409 Conflict.",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"customerId\": 1,\n  \"tableId\": 1,\n  \"reservationDate\": \"2026-12-20\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"22:00\",\n  \"guestCount\": 2,\n  \"status\": \"BOOKED\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/reservations", "host": ["{{baseUrl}}"], "path": ["api", "reservations"] }
+      }
+    },
+    {
+      "name": "Create reservation (OVER-CAPACITY — expect 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"customerId\": 1,\n  \"tableId\": 1,\n  \"reservationDate\": \"2026-12-21\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 99,\n  \"status\": \"BOOKED\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/reservations", "host": ["{{baseUrl}}"], "path": ["api", "reservations"] }
+      }
+    },
+    {
+      "name": "List reservations for a date",
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/reservations?date=2026-12-20", "host": ["{{baseUrl}}"], "path": ["api", "reservations"], "query": [{ "key": "date", "value": "2026-12-20" }] } }
+    },
+    {
+      "name": "Check in reservation (id=1)",
+      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{baseUrl}}/api/reservations/1/check-in", "host": ["{{baseUrl}}"], "path": ["api", "reservations", "1", "check-in"] } }
+    },
+    {
+      "name": "Cancel reservation (id=1)",
+      "description": "After cancelling, the same table/slot can be booked again.",
+      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{baseUrl}}/api/reservations/1/cancel", "host": ["{{baseUrl}}"], "path": ["api", "reservations", "1", "cancel"] } }
+    },
+    {
+      "name": "Delete menu item (id=1) — example DELETE",
+      "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/api/menu-items/1", "host": ["{{baseUrl}}"], "path": ["api", "menu-items", "1"] } }
+    }
+  ]
+}
