@@ -6,6 +6,7 @@ import com.restaurant.repository.*;
 import com.restaurant.service.MasterDataService;
 import com.restaurant.service.ReservationService;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,25 +20,36 @@ public class DataInitializer implements CommandLineRunner {
     private final MasterDataService master;
     private final ReservationService reservations;
     private final MenuCategoryRepository categories;
+    private final AppUserRepository users;
+    private final PasswordEncoder encoder;
+    private final com.restaurant.service.SettingsService settings;
 
-    public DataInitializer(MasterDataService master, ReservationService reservations, MenuCategoryRepository categories) {
+    public DataInitializer(MasterDataService master, ReservationService reservations, MenuCategoryRepository categories,
+                           AppUserRepository users, PasswordEncoder encoder, com.restaurant.service.SettingsService settings) {
         this.master = master; this.reservations = reservations; this.categories = categories;
+        this.users = users; this.encoder = encoder; this.settings = settings;
     }
 
     @Override
     public void run(String... args) {
+        settings.ensureDefaults();
+        if (users.count() == 0) {
+            seedUser("admin", "Restaurant Manager", "admin123", "ADMIN");
+            seedUser("staff", "Front Desk", "staff123", "STAFF");
+            System.out.println("Staff logins seeded: admin/admin123 (ADMIN), staff/staff123 (STAFF) — change in production.");
+        }
         if (categories.count() > 0) return;
         MenuCategory starters = master.createCategory(new Requests.CategoryReq("Starters", "Small plates and soups", true));
         MenuCategory mains = master.createCategory(new Requests.CategoryReq("Main Course", "Grills, curries and signature mains", true));
         MenuCategory desserts = master.createCategory(new Requests.CategoryReq("Desserts & Beverages", "Sweet endings and drinks", true));
 
-        master.createItem(new Requests.MenuItemReq("STA-01", "Tomato Basil Soup", starters.getCategoryId(), new BigDecimal("249.00"), "Vegan", "AVAILABLE"));
-        master.createItem(new Requests.MenuItemReq("STA-02", "Paneer Tikka Angara", starters.getCategoryId(), new BigDecimal("349.00"), "Vegetarian", "AVAILABLE"));
-        master.createItem(new Requests.MenuItemReq("MAIN-01", "Butter Chicken", mains.getCategoryId(), new BigDecimal("449.00"), "Non-Veg", "AVAILABLE"));
-        master.createItem(new Requests.MenuItemReq("MAIN-02", "Dal-e-Khas with Jeera Rice", mains.getCategoryId(), new BigDecimal("329.00"), "Vegetarian", "AVAILABLE"));
-        master.createItem(new Requests.MenuItemReq("MAIN-03", "Grilled Salmon", mains.getCategoryId(), new BigDecimal("699.00"), "Non-Veg", "SEASONAL"));
-        master.createItem(new Requests.MenuItemReq("DES-01", "Gulab Jamun Cheesecake", desserts.getCategoryId(), new BigDecimal("299.00"), "Vegetarian", "AVAILABLE"));
-        master.createItem(new Requests.MenuItemReq("BEV-01", "Virgin Mint Mojito", desserts.getCategoryId(), new BigDecimal("179.00"), "Vegan", "AVAILABLE"));
+        master.createItem(new Requests.MenuItemReq("STA-01", "Tomato Basil Soup", starters.getCategoryId(), new BigDecimal("249.00"), "Vegan", "AVAILABLE", null));
+        master.createItem(new Requests.MenuItemReq("STA-02", "Paneer Tikka Angara", starters.getCategoryId(), new BigDecimal("349.00"), "Vegetarian", "AVAILABLE", null));
+        master.createItem(new Requests.MenuItemReq("MAIN-01", "Butter Chicken", mains.getCategoryId(), new BigDecimal("449.00"), "Non-Veg", "AVAILABLE", null));
+        master.createItem(new Requests.MenuItemReq("MAIN-02", "Dal-e-Khas with Jeera Rice", mains.getCategoryId(), new BigDecimal("329.00"), "Vegetarian", "AVAILABLE", null));
+        master.createItem(new Requests.MenuItemReq("MAIN-03", "Grilled Salmon", mains.getCategoryId(), new BigDecimal("699.00"), "Non-Veg", "SEASONAL", null));
+        master.createItem(new Requests.MenuItemReq("DES-01", "Gulab Jamun Cheesecake", desserts.getCategoryId(), new BigDecimal("299.00"), "Vegetarian", "AVAILABLE", null));
+        master.createItem(new Requests.MenuItemReq("BEV-01", "Virgin Mint Mojito", desserts.getCategoryId(), new BigDecimal("179.00"), "Vegan", "AVAILABLE", null));
 
         DiningTable t1 = master.createTable(new Requests.DiningTableReq("T1", 2, "Window", "ACTIVE"));
         DiningTable t2 = master.createTable(new Requests.DiningTableReq("T2", 4, "Main Hall", "ACTIVE"));
@@ -61,5 +73,14 @@ public class DataInitializer implements CommandLineRunner {
         reservations.create(new Requests.ReservationReq(c1.getCustomerId(), t5.getTableId(), today.plusDays(1),
                 LocalTime.of(19, 0), LocalTime.of(21, 0), 6, "BOOKED", "Family dinner"));
         System.out.println("Seed data created: categories, menu items, tables, customers, sample reservations.");
+    }
+
+    private void seedUser(String username, String displayName, String rawPassword, String role) {
+        AppUser u = new AppUser();
+        u.setUsername(username);
+        u.setDisplayName(displayName);
+        u.setPasswordHash(encoder.encode(rawPassword));
+        u.setRole(role);
+        users.save(u);
     }
 }

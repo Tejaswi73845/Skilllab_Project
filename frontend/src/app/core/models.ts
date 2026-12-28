@@ -14,6 +14,7 @@ export interface MenuItem {
   price: number;
   dietaryLabel: string;
   availabilityStatus: string; // AVAILABLE | UNAVAILABLE | SEASONAL
+  imageUrl: string;
 }
 
 export interface DiningTable {
@@ -49,7 +50,32 @@ export interface Reservation {
   guestCount: number;
   status: ReservationStatus;
   specialRequest: string;
+  createdAt: string;
+  updatedAt: string;
 }
+
+export interface NotificationItem {
+  notificationId: number; type: string; title: string; message: string;
+  reservationCode: string; read: boolean; createdAt: string;
+}
+export interface NotificationsSummary { unread: number; items: NotificationItem[]; }
+
+export interface WaitlistEntry {
+  waitlistId: number; customerName: string; phone: string; reservationDate: string;
+  startTime: string; guestCount: number; notes: string; status: string; createdAt: string;
+}
+
+export interface AppSettings {
+  restaurantName: string; openTime: string; closeTime: string; maxDurationMinutes: number;
+  themeMode: string; themeAccent: string;
+}
+
+export interface TrendPoint {
+  date: string; total: number; booked: number; seated: number; completed: number; cancelled: number; noShow: number;
+}
+
+export interface AuthUser { username: string; displayName: string; role: 'ADMIN' | 'STAFF'; }
+export interface AuthRes extends AuthUser { token: string; }
 
 export interface DashboardSummary {
   date: string;
@@ -64,4 +90,8 @@ export interface DashboardSummary {
   noShowToday: number;
   occupiedTables: number;
   freeTablesApprox: number;
+  hourly: { hour: string; count: number }[];
+  openTime: string;
+  closeTime: string;
+  restaurantName: string;
 }

@@ -21,7 +21,7 @@ import { fieldError } from '../../core/form-helpers';
             <div class="search-box"><i class="bi bi-search"></i><input class="form-control" placeholder="Search name, phone or email…" [formControl]="searchCtl" aria-label="Search customers"></div>
             <span class="text-muted">{{ filtered().length }} customer{{ filtered().length === 1 ? '' : 's' }}</span>
           </div>
-          @if (loading()) { <p class="skeleton">Loading customers…</p> }
+          @if (loading()) { <div class="skel-lines" aria-busy="true"><div class="skel-line w80"></div><div class="skel-line w60"></div></div> }
           @else if (filtered().length === 0) {
             <div class="empty-state"><i class="bi bi-people"></i>{{ items().length === 0 ? 'No customers yet — register the first guest using the form.' : 'Nothing matches your search.' }}</div>
           } @else {

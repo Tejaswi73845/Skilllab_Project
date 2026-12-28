@@ -90,6 +90,7 @@ public class MasterDataService {
         i.setPrice(r.price());
         i.setDietaryLabel(r.dietaryLabel() == null || r.dietaryLabel().isBlank() ? "Regular" : r.dietaryLabel());
         i.setAvailabilityStatus(r.availabilityStatus() == null || r.availabilityStatus().isBlank() ? "AVAILABLE" : r.availabilityStatus().toUpperCase());
+        i.setImageUrl(r.imageUrl() == null || r.imageUrl().isBlank() ? null : r.imageUrl().trim());
     }
 
     // ---------- Dining tables ----------

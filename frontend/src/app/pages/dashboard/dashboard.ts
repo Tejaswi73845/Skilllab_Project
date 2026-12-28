@@ -1,10 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { FeedbackService } from '../../core/feedback.service';
-import { DashboardSummary, DiningTable, Reservation } from '../../core/models';
+import { DashboardSummary, DiningTable, Reservation, TrendPoint } from '../../core/models';
 import { StatusBadge } from '../../shared/status-badge';
 import { todayISO } from '../../core/form-helpers';
 
@@ -25,17 +25,58 @@ import { todayISO } from '../../core/form-helpers';
     </div>
 
     @if (loading()) {
-      <p class="skeleton"><i class="bi bi-hourglass-split me-2"></i>Loading dashboard…</p>
+      <div class="skel-lines" aria-busy="true"><div class="skel-line w60"></div><div class="skel-line w80"></div><div class="skel-line w45"></div></div>
     } @else if (summary(); as s) {
       <div class="stat-row mb-4">
-        <div class="stat"><div class="stat-label">Reservations today</div><div class="stat-value">{{ s.totalReservationsToday }}</div><div class="stat-note">{{ s.bookedToday }} booked · {{ s.seatedToday }} seated</div></div>
-        <div class="stat"><div class="stat-label">Tables occupied</div><div class="stat-value">{{ s.occupiedTables }}<span class="fs-6 text-muted"> / {{ s.activeTables }}</span></div><div class="stat-note">{{ s.freeTablesApprox }} configured tables free now</div></div>
-        <div class="stat"><div class="stat-label">Completed</div><div class="stat-value">{{ s.completedToday }}</div><div class="stat-note">Parties finished today</div></div>
-        <div class="stat"><div class="stat-label">Cancelled / no-show</div><div class="stat-value">{{ s.cancelledToday + s.noShowToday }}</div><div class="stat-note">{{ s.cancelledToday }} cancelled · {{ s.noShowToday }} no-show</div></div>
-        <div class="stat"><div class="stat-label">Out of service</div><div class="stat-value">{{ s.outOfServiceTables }}</div><div class="stat-note">of {{ s.totalTables }} tables configured</div></div>
+        <div class="stat"><span class="stat-icon"><i class="bi bi-calendar-check"></i></span><div class="stat-label">Reservations today</div><div class="stat-value">{{ s.totalReservationsToday }}</div><div class="stat-note">{{ s.bookedToday }} booked · {{ s.seatedToday }} seated</div></div>
+        <div class="stat"><span class="stat-icon"><i class="bi bi-grid-1x2"></i></span><div class="stat-label">Tables occupied</div><div class="stat-value">{{ s.occupiedTables }}<span class="fs-6 text-muted"> / {{ s.activeTables }}</span></div><div class="stat-note">{{ s.freeTablesApprox }} configured tables free now</div>
+          <div class="occupancy-track"><div class="occupancy-fill" [style.transform]="'scaleX(' + occupancyPct() + ')'" [style.width]="'100%'"></div></div></div>
+        <div class="stat"><span class="stat-icon"><i class="bi bi-check-circle"></i></span><div class="stat-label">Completed</div><div class="stat-value">{{ s.completedToday }}</div><div class="stat-note">Parties finished today</div></div>
+        <div class="stat"><span class="stat-icon"><i class="bi bi-calendar-x"></i></span><div class="stat-label">Cancelled / no-show</div><div class="stat-value">{{ s.cancelledToday + s.noShowToday }}</div><div class="stat-note">{{ s.cancelledToday }} cancelled · {{ s.noShowToday }} no-show</div></div>
+        <div class="stat"><span class="stat-icon"><i class="bi bi-tools"></i></span><div class="stat-label">Out of service</div><div class="stat-value">{{ s.outOfServiceTables }}</div><div class="stat-note">of {{ s.totalTables }} tables configured</div></div>
       </div>
 
-      <div class="row g-3">
+      <section class="panel panel-pad mb-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <h2 class="h5 mb-0">Bookings by hour</h2>
+          <span class="text-muted small">{{ s.openTime.slice(0, 5) }}–{{ s.closeTime.slice(0, 5) }} · booked &amp; seated parties overlapping each hour</span>
+        </div>
+        @if (hourlyMax() === 0) {
+          <div class="empty-state py-4"><i class="bi bi-bar-chart"></i>No bookings overlap opening hours on this date yet.</div>
+        } @else {
+          <div class="hour-chart" role="img" aria-label="Bar chart of bookings per hour">
+            @for (h of s.hourly; track h.hour) {
+              <div class="hour-col">
+                <span class="hour-count">{{ h.count || '' }}</span>
+                <div class="hour-bar-track"><div class="hour-bar-fill" [class.is-zero]="h.count === 0" [style.transform]="'scaleY(' + barScale(h.count) + ')'"></div></div>
+                <span class="hour-label">{{ h.hour.slice(0, 5) }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel panel-pad mb-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <h2 class="h5 mb-0">Last 7 days</h2>
+          <span class="text-muted small">Confirmed reservations per day · {{ trendNoShow() }} no-shows this week</span>
+        </div>
+        @if (trendMax() === 0) {
+          <div class="empty-state py-4"><i class="bi bi-graph-up"></i>No reservations in the last 7 days yet — the chart fills in as bookings come in.</div>
+        } @else {
+          <div class="hour-chart" role="img" aria-label="Bar chart of reservations per day for the last 7 days">
+            @for (p of trend(); track p.date) {
+              <div class="hour-col">
+                <span class="hour-count">{{ p.total || '' }}</span>
+                <div class="hour-bar-track"><div class="hour-bar-fill alt" [class.is-zero]="p.total === 0" [style.transform]="'scaleY(' + trendScale(p.total) + ')'"></div></div>
+                <span class="hour-label">{{ p.date.slice(5) }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <div class="row g-3 mb-3">
         <section class="col-lg-7">
           <div class="panel panel-pad h-100">
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
@@ -73,6 +114,42 @@ import { todayISO } from '../../core/form-helpers';
           </div>
         </section>
       </div>
+
+      <section class="panel panel-pad">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+          <h2 class="h5 mb-0">Day plan — tables × opening hours</h2>
+          <span class="text-muted small">Click a booking for details</span>
+        </div>
+        @if (tables().length === 0) {
+          <div class="empty-state"><i class="bi bi-grid-1x2"></i>Add dining tables to see the day plan.</div>
+        } @else {
+          <div class="gantt">
+            <div class="gantt-hours"><span class="gantt-label">Table</span>
+              <div class="d-flex flex-grow-1">@for (h of s.hourly; track h.hour) { <span class="gantt-hour-label">{{ h.hour.slice(0, 5) }}</span> }</div>
+            </div>
+            @for (t of tables(); track t.tableId) {
+              <div class="gantt-row">
+                <span class="gantt-label">T{{ t.tableNumber }} <span class="text-muted fw-normal">· {{ t.seatingCapacity }}</span></span>
+                <div class="gantt-track">
+                  <div class="gantt-gridlines">@for (h of s.hourly; track h.hour) { <span></span> }</div>
+                  @for (r of forTable(t.tableId); track r.reservationId) {
+                    <button type="button" class="gantt-block g-{{ r.status }}" [style.left]="ganttLeft(r) + '%'" [style.width]="ganttWidth(r) + '%'"
+                            (click)="selected.set(r)" [title]="r.customerName + ' · ' + r.startTime.slice(0,5) + '–' + r.endTime.slice(0,5)">{{ r.customerName }}</button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+        @if (selected(); as r) {
+          <div class="gantt-detail">
+            <strong>{{ r.customerName }}</strong> · Table {{ r.tableNumber }} · {{ r.guestCount }} guest{{ r.guestCount === 1 ? '' : 's' }} ·
+            {{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }} · <code>{{ r.reservationCode }}</code>
+            @if (r.specialRequest) { <span class="text-muted">· {{ r.specialRequest }}</span> }
+            <app-status-badge [status]="r.status" />
+          </div>
+        }
+      </section>
     } @else {
       <div class="panel panel-pad">
         <div class="empty-state"><i class="bi bi-cloud-slash"></i>Dashboard data unavailable. Check that the Spring Boot backend is running on port 8080, then reload.</div>
@@ -87,13 +164,25 @@ export class Dashboard implements OnInit {
   loading = signal(true);
   summary = signal<DashboardSummary | null>(null);
   todayList = signal<Reservation[]>([]);
+  trend = signal<TrendPoint[]>([]);
   tables = signal<DiningTable[]>([]);
   occupiedNow = new Set<number>();
+  selected = signal<Reservation | null>(null);
+
+  hourlyMax = computed(() => Math.max(0, ...(this.summary()?.hourly.map(h => h.count) ?? [0])));
+  trendMax = computed(() => Math.max(0, ...this.trend().map(p => p.total)));
+  trendNoShow = computed(() => this.trend().reduce((a, p) => a + p.noShow, 0));
+
+  trendScale(total: number): number {
+    const max = this.trendMax();
+    return max > 0 ? total / max : 0;
+  }
 
   ngOnInit() { this.load(); }
 
   load() {
     this.loading.set(true);
+    this.selected.set(null);
     this.api.dashboardSummary(this.date).subscribe({
       next: s => {
         this.summary.set(s);
@@ -106,8 +195,37 @@ export class Dashboard implements OnInit {
           error: () => this.loading.set(false),
         });
         this.api.tables().subscribe({ next: t => this.tables.set(t), error: () => this.fb.error('Could not load tables') });
+        this.api.trend(7).subscribe({ next: t => this.trend.set(t), error: () => this.trend.set([]) });
       },
       error: err => { this.loading.set(false); this.fb.error(ApiService.errorMessage(err)); },
     });
+  }
+
+  occupancyPct(): number {
+    const s = this.summary();
+    return s && s.activeTables > 0 ? Math.min(1, s.occupiedTables / s.activeTables) : 0;
+  }
+
+  barScale(count: number): number {
+    const max = this.hourlyMax();
+    return max > 0 ? count / max : 0;
+  }
+
+  forTable(tableId: number): Reservation[] {
+    return this.todayList().filter(r => r.tableId === tableId);
+  }
+
+  private mins(t: string): number { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); }
+
+  ganttLeft(r: Reservation): number {
+    const s = this.summary(); if (!s) return 0;
+    const day = this.mins(s.closeTime) - this.mins(s.openTime);
+    return Math.max(0, ((this.mins(r.startTime) - this.mins(s.openTime)) / day) * 100);
+  }
+
+  ganttWidth(r: Reservation): number {
+    const s = this.summary(); if (!s) return 0;
+    const day = this.mins(s.closeTime) - this.mins(s.openTime);
+    return Math.max(4, ((this.mins(r.endTime) - this.mins(r.startTime)) / day) * 100);
   }
 }

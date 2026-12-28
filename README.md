@@ -42,6 +42,22 @@ cd backend; mvn spring-boot:run
 On first run with an empty database, demo data is seeded automatically
 (3 categories, 7 menu items, 6 tables, 4 customers, sample reservations).
 
+### Staff login
+
+This is an internal reception-desk app — **customers do not log in**. Staff sign
+in with JWT (Spring Security + BCrypt):
+
+| Username | Password   | Role  | Can do |
+|----------|------------|-------|--------|
+| `admin`  | `admin123` | ADMIN | Everything, incl. menu/table edits and all deletes |
+| `staff`  | `staff123` | STAFF | Dashboard, reservations, customers (read-only menu/tables) |
+
+`POST /api/auth/login` returns a Bearer token; `POST /api/auth/register`
+(ADMIN only) creates staff accounts; `GET /api/auth/me` returns the current user.
+Override the signing secret with `JWT_SECRET` (long Base64 string) in production.
+All `/api/**` endpoints require a valid token (401 without, 403 for STAFF writes
+to menu/tables or any DELETE).
+
 **No-MySQL fallback for a quick demo** (in-memory H2, data resets on restart):
 `mvn spring-boot:run -Dspring-boot.run.profiles=h2`
 
@@ -63,7 +79,9 @@ Open http://localhost:4200 — you land on the dashboard.
 
 ## 4. Verify with Postman
 
-Import `postman/restaurant-reservation.postman_collection.json`. It contains
+Import `postman/restaurant-reservation.postman_collection.json`. First run
+**Auth → Login (admin)** and copy the returned `token` into the collection
+variable `token` (all other requests send it as a Bearer token). It contains
 valid requests plus the two rejection cases (overlap → 409, over-capacity → 400).
 
 ## REST API summary
@@ -75,9 +93,15 @@ valid requests plus the two rejection cases (overlap → 409, over-capacity → 
 | `/api/dining-tables` | GET list/by-id, POST, PUT, DELETE (blocked with upcoming reservations) |
 | `/api/customers` | GET list/by-id, POST, PUT, DELETE (blocked with upcoming reservations) |
 | `/api/reservations` | GET list (`?date=`, `?status=`), by-id, POST, PUT, DELETE |
-| `/api/reservations/availability?date=&startTime=&endTime=&guestCount=` | free ACTIVE tables for a slot |
+| `/api/reservations/availability?date=&startTime=&endTime=&guestCount=` | free ACTIVE tables for a slot, smallest fitting first (best fit) |
+| `/api/reservations/export?date=` | CSV download of reservations (optional date) |
 | `/api/reservations/{id}/check-in` · `/cancel` · `/status` | PUT status actions (SEATED / CANCELLED / any) |
-| `/api/dashboard/summary?date=` | counts: reservations today, occupancy, completed/cancelled/no-show |
+| `/api/dashboard/summary?date=` | counts + `hourly` booked/seated load + opening hours |
+| `/api/dashboard/trend?days=7` | per-day counts for the last N days (reports chart) |
+| `/api/notifications` · `/{id}/read` · `/read-all` | staff notification centre (booking events) |
+| `/api/waitlist` | waitlist CRUD + status (WAITING/SEATED/CANCELLED) |
+| `/api/settings` | GET for staff, PUT (ADMIN) opening hours / max duration / name / theme (mode + accent) |
+| `/api/auth/login` · `/register` · `/me` | staff login (JWT), ADMIN-only register, current user |
 
 All errors return JSON: `{timestamp, status, error, message, fieldErrors?}`.
 
@@ -86,6 +110,8 @@ All errors return JSON: `{timestamp, status, error, message, fieldErrors?}`.
 - A table cannot have overlapping **BOOKED/SEATED** reservations (back-to-back is allowed).
 - `guestCount` must not exceed the table's seating capacity.
 - End time must be after start time; reservation date cannot be in the past.
+- Slots must run within opening hours (11:00–23:00, configurable) and last
+  30 minutes to 4 hours.
 - OUT_OF_SERVICE tables cannot be booked; cancelling frees the slot immediately.
 - Tables/customers with upcoming reservations cannot be deleted (409 with guidance);
   categories with menu items cannot be deleted.
@@ -116,7 +142,13 @@ and serves frontend + API from one process on `${PORT}`.
 4. Deploy and open the service URL — free tiers sleep when idle, so the first
    load after a break can take a minute.
 
-## Scope (per brief)
+## Scope
 
-In scope: menu, tables, customers, reservations, daily list/occupancy.
-Excluded: online ordering, payments, delivery, POS billing, kitchen operations, login/security.
+In scope: menu, tables, customers, reservations, daily list/occupancy, staff
+login (ADMIN/STAFF roles), notification centre, waitlist, editable settings
+(opening hours applied live), 7-day trend + hourly chart + day-plan timeline,
+best-fit table suggestions, CSV export, printable reservation slip, menu
+photos (URL), global reservation search in the topbar.
+Excluded by design: **customer accounts/portal** (customers are records staff
+manage, they never log in), online ordering, payments, delivery, POS billing,
+kitchen operations.

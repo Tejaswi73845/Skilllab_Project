@@ -22,6 +22,9 @@ class ReservationServiceTest {
     @Autowired ReservationService reservations;
     @Autowired CustomerRepository customers;
     @Autowired DiningTableRepository tables;
+    @Autowired com.restaurant.service.WaitlistService waitlist;
+    @Autowired com.restaurant.service.SettingsService settings;
+    @Autowired com.restaurant.repository.NotificationRepository notifications;
 
     private Customer customer;
     private DiningTable table2Seat;
@@ -63,6 +66,62 @@ class ReservationServiceTest {
         ApiException ex = assertThrows(ApiException.class,
                 () -> reservations.create(req(table2Seat.getTableId(), d, "19:00", "20:00", 5)));
         assertEquals(400, ex.getStatus().value());
+    }
+
+    @Test
+    void outsideOpeningHoursIsRejected() {
+        LocalDate d = LocalDate.now().plusDays(11);
+        ApiException ex = assertThrows(ApiException.class,
+                () -> reservations.create(req(table2Seat.getTableId(), d, "09:00", "10:00", 2)));
+        assertEquals(400, ex.getStatus().value());
+    }
+
+    @Test
+    void overMaxDurationIsRejected() {
+        LocalDate d = LocalDate.now().plusDays(12);
+        ApiException ex = assertThrows(ApiException.class,
+                () -> reservations.create(req(table2Seat.getTableId(), d, "12:00", "18:00", 2)));
+        assertEquals(400, ex.getStatus().value());
+    }
+
+    @Test
+    void availabilityIsBestFitFirst() {
+        LocalDate d = LocalDate.now().plusDays(13);
+        var free = reservations.availableTables(d, LocalTime.of(19, 0), LocalTime.of(20, 0), 2);
+        var capacities = free.stream().map(t -> t.getSeatingCapacity()).toList();
+        var sorted = capacities.stream().sorted().toList();
+        assertEquals(sorted, capacities);
+    }
+
+    @Test
+    void bookingCreatesNotificationAndWaitlistWorks() {
+        LocalDate d = LocalDate.now().plusDays(14);
+        Reservation r = reservations.create(req(table2Seat.getTableId(), d, "19:00", "20:30", 2));
+        assertTrue(notifications.findTop30ByOrderByCreatedAtDesc().stream()
+                .anyMatch(n -> r.getReservationCode().equals(n.getReservationCode())), "notification for booking");
+
+        var w = waitlist.create(new Requests.WaitlistReq("Wait Guest", "9000000002", d, LocalTime.of(19, 0), 3, "Window"));
+        assertEquals("WAITING", w.getStatus());
+        var seated = waitlist.setStatus(w.getWaitlistId(), "SEATED");
+        assertEquals("SEATED", seated.getStatus());
+    }
+
+    @Test
+    void themeSettingsPersist() {
+        var saved = settings.update(new Requests.SettingsReq("La Table", "11:00", "23:00", 240, "dark", "olive"));
+        assertEquals("dark", saved.themeMode());
+        assertEquals("olive", saved.themeAccent());
+        assertEquals("dark", settings.get().themeMode());
+        // restore defaults for other tests
+        settings.update(new Requests.SettingsReq("La Table", "11:00", "23:00", 240, "light", "terracotta"));
+    }
+
+    @Test
+    void settingsDefaultsAndTrend() {
+        assertEquals(LocalTime.of(11, 0), settings.getOpenTime());
+        assertEquals(LocalTime.of(23, 0), settings.getCloseTime());
+        assertEquals(7, reservations.dashboardTrend(7).size());
+        assertEquals(1, reservations.dashboardTrend(1).size());
     }
 
     @Test

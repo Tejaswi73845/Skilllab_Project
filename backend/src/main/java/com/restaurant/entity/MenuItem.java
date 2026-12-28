@@ -21,6 +21,8 @@ public class MenuItem {
     private String dietaryLabel = "Regular";
     @Column(nullable = false, length = 20)
     private String availabilityStatus = "AVAILABLE";
+    @Column(length = 500)
+    private String imageUrl;
 
     public Long getMenuItemId() { return menuItemId; }
     public void setMenuItemId(Long v) { this.menuItemId = v; }
@@ -36,4 +38,6 @@ public class MenuItem {
     public void setDietaryLabel(String v) { this.dietaryLabel = v; }
     public String getAvailabilityStatus() { return availabilityStatus; }
     public void setAvailabilityStatus(String v) { this.availabilityStatus = v; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String v) { this.imageUrl = v; }
 }

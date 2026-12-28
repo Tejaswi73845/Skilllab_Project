@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Customer, DashboardSummary, DiningTable, MenuCategory, MenuItem, Reservation } from './models';
+import { AppSettings, Customer, DashboardSummary, DiningTable, MenuCategory, MenuItem, NotificationItem, NotificationsSummary, Reservation, TrendPoint, WaitlistEntry } from './models';
 
 /** Central HTTP service — every backend call in the app goes through here. */
 @Injectable({ providedIn: 'root' })
@@ -58,6 +58,40 @@ export class ApiService {
     return this.http.get<DiningTable[]>(`${this.base}/reservations/availability`, { params: p });
   }
 
+  /** Download the reservations CSV for a date (falls back to all) via a blob link. */
+  exportReservationsCsv(date?: string, filename = 'reservations.csv') {
+    const p = date ? new HttpParams().set('date', date) : undefined;
+    this.http.get(`${this.base}/reservations/export`, { params: p, responseType: 'blob' }).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: err => console.error('CSV export failed', err),
+    });
+  }
+
+  // Notifications
+  notifications(): Observable<NotificationsSummary> { return this.http.get<NotificationsSummary>(`${this.base}/notifications`); }
+  markNotificationRead(id: number): Observable<void> { return this.http.put<void>(`${this.base}/notifications/${id}/read`, {}); }
+  markAllNotificationsRead(): Observable<{ updated: number }> { return this.http.post<{ updated: number }>(`${this.base}/notifications/read-all`, {}); }
+
+  // Waitlist
+  waitlist(date?: string): Observable<WaitlistEntry[]> {
+    const p = date ? new HttpParams().set('date', date) : undefined;
+    return this.http.get<WaitlistEntry[]>(`${this.base}/waitlist`, { params: p });
+  }
+  createWaitlist(body: Partial<WaitlistEntry>): Observable<WaitlistEntry> { return this.http.post<WaitlistEntry>(`${this.base}/waitlist`, body); }
+  setWaitlistStatus(id: number, status: string): Observable<WaitlistEntry> { return this.http.put<WaitlistEntry>(`${this.base}/waitlist/${id}/status`, { status }); }
+  deleteWaitlist(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/waitlist/${id}`); }
+
+  // Settings (ADMIN writes)
+  settings(): Observable<AppSettings> { return this.http.get<AppSettings>(`${this.base}/settings`); }
+  updateSettings(body: AppSettings): Observable<AppSettings> { return this.http.put<AppSettings>(`${this.base}/settings`, body); }
+
+  trend(days = 7): Observable<TrendPoint[]> { return this.http.get<TrendPoint[]>(`${this.base}/dashboard/trend`, { params: new HttpParams().set('days', String(days)) }); }
+
   dashboardSummary(date?: string): Observable<DashboardSummary> {
     const p = date ? new HttpParams().set('date', date) : undefined;
     return this.http.get<DashboardSummary>(`${this.base}/dashboard/summary`, { params: p });
@@ -70,6 +104,8 @@ export class ApiService {
       const first = Object.entries(e.fieldErrors)[0];
       if (first) return `${first[0]}: ${first[1]}`;
     }
+    if (err?.status === 403) return 'Your role cannot do this. Ask an ADMIN (staff can book reservations and manage customers).';
+    if (err?.status === 401) return 'Your session has expired. Please sign in again.';
     if (e?.message) return e.message;
     if (err?.status === 0) return 'Cannot reach the backend. Start Spring Boot on port 8080 (see README).';
     return `Request failed (${err?.status ?? 'unknown'}).`;

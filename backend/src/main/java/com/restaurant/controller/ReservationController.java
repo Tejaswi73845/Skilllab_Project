@@ -29,6 +29,14 @@ public class ReservationController {
         return svc.availableTables(date, startTime, endTime, guestCount).stream().map(Responses.DiningTableRes::of).toList();
     }
 
+    @GetMapping("/export")
+    public ResponseEntity<String> exportCsv(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"reservations" + (date == null ? "" : "-" + date) + ".csv\"")
+                .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .body(svc.exportCsv(date));
+    }
+
     @GetMapping("/{id}") public Responses.ReservationRes one(@PathVariable Long id) { return Responses.ReservationRes.of(svc.get(id)); }
 
     @PostMapping public ResponseEntity<Responses.ReservationRes> create(@Valid @RequestBody Requests.ReservationReq r) {

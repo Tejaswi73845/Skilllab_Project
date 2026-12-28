@@ -25,15 +25,16 @@ import { fieldError } from '../../core/form-helpers';
             </select>
             <span class="text-muted">{{ filtered().length }} item{{ filtered().length === 1 ? '' : 's' }}</span>
           </div>
-          @if (loading()) { <p class="skeleton">Loading menu items…</p> }
+          @if (loading()) { <div class="skel-lines" aria-busy="true"><div class="skel-line w80"></div><div class="skel-line w60"></div></div> }
           @else if (filtered().length === 0) {
             <div class="empty-state"><i class="bi bi-journal-text"></i>{{ items().length === 0 ? 'No menu items yet — add the first one using the form.' : 'Nothing matches the current search/filter.' }}</div>
           } @else {
             <div class="table-responsive"><table class="table mb-0">
-              <thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+              <thead><tr><th></th><th>Code</th><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
               <tbody>
                 @for (i of filtered(); track i.menuItemId) {
                   <tr>
+                    <td>@if (i.imageUrl) { <img class="menu-thumb" [src]="i.imageUrl" [alt]="i.itemName" loading="lazy"> } @else { <span class="menu-initials">{{ initials(i.itemName) }}</span> }</td>
                     <td class="num fw-semibold text-nowrap">{{ i.itemCode }}</td>
                     <td><span class="fw-semibold">{{ i.itemName }}</span><br><span class="text-muted small">{{ i.dietaryLabel || 'Regular' }}</span></td>
                     <td class="text-muted">{{ i.categoryName }}</td>
@@ -65,6 +66,11 @@ import { fieldError } from '../../core/form-helpers';
               <input id="itemPrice" type="number" min="0.01" step="0.01" class="form-control" formControlName="price" [class.is-invalid]="err('price')">
               @if (err('price'); as m) { <div class="invalid-feedback">{{ m }}</div> }
             </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="itemImage">Photo URL</label>
+            <input id="itemImage" class="form-control" formControlName="imageUrl" placeholder="https://… (optional)">
+            <div class="form-text">Paste an image link — shown as a thumbnail in the list. Leave blank for initials.</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="itemName">Item name *</label>
@@ -124,6 +130,7 @@ export class MenuItems implements OnInit {
     price: [null as number | null, [Validators.required, Validators.min(0.01)]],
     dietaryLabel: ['Regular'],
     availabilityStatus: ['AVAILABLE'],
+    imageUrl: [''],
   });
 
   err(name: string) { return fieldError(this.form, name); }
@@ -153,11 +160,15 @@ export class MenuItems implements OnInit {
 
   edit(i: MenuItem) {
     this.editingId.set(i.menuItemId);
-    this.form.patchValue({ itemCode: i.itemCode, itemName: i.itemName, categoryId: i.categoryId, price: i.price, dietaryLabel: i.dietaryLabel, availabilityStatus: i.availabilityStatus });
+    this.form.patchValue({ itemCode: i.itemCode, itemName: i.itemName, categoryId: i.categoryId, price: i.price, dietaryLabel: i.dietaryLabel, availabilityStatus: i.availabilityStatus, imageUrl: i.imageUrl ?? '' });
     this.form.markAsPristine();
   }
 
-  reset() { this.editingId.set(null); this.form.reset({ itemCode: '', itemName: '', categoryId: null, price: null, dietaryLabel: 'Regular', availabilityStatus: 'AVAILABLE' }); }
+  reset() { this.editingId.set(null); this.form.reset({ itemCode: '', itemName: '', categoryId: null, price: null, dietaryLabel: 'Regular', availabilityStatus: 'AVAILABLE', imageUrl: '' }); }
+
+  initials(name: string): string {
+    return name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  }
 
   save() {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }

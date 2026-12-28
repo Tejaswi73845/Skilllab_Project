@@ -25,7 +25,7 @@ import { fieldError } from '../../core/form-helpers';
             </div>
             <span class="text-muted">{{ filtered().length }} categor{{ filtered().length === 1 ? 'y' : 'ies' }}</span>
           </div>
-          @if (loading()) { <p class="skeleton">Loading categories…</p> }
+          @if (loading()) { <div class="skel-lines" aria-busy="true"><div class="skel-line w80"></div><div class="skel-line w60"></div></div> }
           @else if (filtered().length === 0) {
             <div class="empty-state"><i class="bi bi-tags"></i>{{ items().length === 0 ? 'No categories yet — add the first one using the form.' : 'Nothing matches your search.' }}</div>
           } @else {

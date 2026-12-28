@@ -2,6 +2,7 @@ package com.restaurant.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
@@ -29,6 +30,12 @@ public class Reservation {
     private String status = "BOOKED"; // BOOKED | SEATED | COMPLETED | CANCELLED | NO_SHOW
     @Column(length = 500)
     private String specialRequest;
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    @PrePersist void onCreate() { LocalDateTime n = LocalDateTime.now(); createdAt = n; updatedAt = n; }
+    @PreUpdate void onUpdate() { updatedAt = LocalDateTime.now(); }
 
     public Long getReservationId() { return reservationId; }
     public void setReservationId(Long v) { this.reservationId = v; }
@@ -50,4 +57,8 @@ public class Reservation {
     public void setStatus(String v) { this.status = v; }
     public String getSpecialRequest() { return specialRequest; }
     public void setSpecialRequest(String v) { this.specialRequest = v; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime v) { this.createdAt = v; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime v) { this.updatedAt = v; }
 }

@@ -1,16 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { FeedbackService } from '../../core/feedback.service';
-import { Customer, DiningTable, Reservation } from '../../core/models';
+import { Customer, DiningTable, Reservation, WaitlistEntry } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
+import { ActivatedRoute } from '@angular/router';
 import { StatusBadge } from '../../shared/status-badge';
 import { fieldError, todayISO } from '../../core/form-helpers';
 
 @Component({
   selector: 'app-reservations',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, StatusBadge],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, StatusBadge],
   template: `
     <h1 class="page-title mb-1">Reservations</h1>
     <p class="page-sub mb-4">Book, check in and cancel table reservations. The backend rejects overlapping bookings for the same table and parties larger than the table's capacity — try it with the availability checker below.</p>
@@ -25,9 +27,10 @@ import { fieldError, todayISO } from '../../core/form-helpers';
               <option>BOOKED</option><option>SEATED</option><option>COMPLETED</option><option>CANCELLED</option><option>NO_SHOW</option>
             </select>
             <div class="search-box"><i class="bi bi-search"></i><input class="form-control" placeholder="Search guest, table or code…" [formControl]="searchCtl" aria-label="Search reservations"></div>
+            <button type="button" class="btn btn-outline-secondary text-nowrap" (click)="exportCsv()" title="Download this date as CSV"><i class="bi bi-download me-1"></i>CSV</button>
           </div>
 
-          @if (loading()) { <p class="skeleton">Loading reservations…</p> }
+          @if (loading()) { <div class="skel-lines" aria-busy="true"><div class="skel-line w80"></div><div class="skel-line w60"></div><div class="skel-line w80"></div></div> }
           @else if (filtered().length === 0) {
             <div class="empty-state"><i class="bi bi-calendar2-x"></i>No reservations match. Pick another date, or create a booking with the form.</div>
           } @else {
@@ -44,6 +47,7 @@ import { fieldError, todayISO } from '../../core/form-helpers';
                     <td class="text-end">
                       <div class="d-inline-flex flex-wrap gap-1 justify-content-end" style="max-width:172px">
                         <button class="btn btn-sm btn-outline-secondary" (click)="toggleDetail(r.reservationId)" title="Details"><i class="bi bi-eye"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary" (click)="printSlip(r)" title="Print slip" aria-label="Print reservation slip"><i class="bi bi-printer"></i></button>
                         @if (r.status === 'BOOKED') {
                           <button class="btn btn-sm btn-accent" (click)="checkIn(r)"><i class="bi bi-person-check"></i> Check in</button>
                         }
@@ -64,7 +68,7 @@ import { fieldError, todayISO } from '../../core/form-helpers';
                     <tr><td colspan="6" class="bg-light">
                       <strong>{{ r.reservationCode }}</strong> · {{ r.reservationDate }} · {{ r.customerName }} ({{ r.customerPhone }}) ·
                       Table {{ r.tableNumber }} · {{ r.guestCount }} guest{{ r.guestCount === 1 ? '' : 's' }}<br>
-                      <span class="text-muted">Special request: {{ r.specialRequest || '—' }}</span>
+                      <span class="text-muted">Special request: {{ r.specialRequest || '—' }}@if (r.createdAt) { · Booked {{ r.createdAt.slice(0, 16).replace('T', ' ') }}@if (r.updatedAt && r.updatedAt !== r.createdAt) { · Updated {{ r.updatedAt.slice(0, 16).replace('T', ' ') }} } }</span>
                     </td></tr>
                   }
                 }
@@ -149,8 +153,8 @@ import { fieldError, todayISO } from '../../core/form-helpers';
             <div class="alert py-2 px-3 small" [class.alert-warning]="availableTables().length === 0" [class.alert-success]="availableTables().length > 0" role="status">
               {{ availabilityNote() }}
               @if (availableTables().length > 0) {
-                <div class="mt-1">Free: @for (t of availableTables(); track t.tableId) {
-                  <button type="button" class="btn btn-sm btn-outline-success me-1 mb-1" (click)="form.patchValue({ tableId: t.tableId })">Table {{ t.tableNumber }} ({{ t.seatingCapacity }})</button>
+                <div class="mt-1">Free (smallest fitting first): @for (t of availableTables(); track t.tableId; let first = $first) {
+                  <button type="button" class="btn btn-sm btn-outline-success me-1 mb-1" (click)="form.patchValue({ tableId: t.tableId })">Table {{ t.tableNumber }} ({{ t.seatingCapacity }})@if (first) { <span class="best-fit-tag">Best fit</span> }</button>
                 }</div>
               }
             </div>
@@ -173,15 +177,81 @@ import { fieldError, todayISO } from '../../core/form-helpers';
             <button type="submit" class="btn btn-accent" [disabled]="saving()"><i class="bi bi-check-lg me-1"></i>{{ saving() ? 'Saving…' : editingId() ? 'Save changes' : 'Book table' }}</button>
             @if (editingId()) { <button type="button" class="btn btn-outline-secondary" (click)="reset()">Cancel edit</button> }
           </div>
+
+          @if (lastBooked(); as r) {
+            <div class="confirm-slip mt-3" role="status">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold"><i class="bi bi-check-circle me-1"></i>Booked — {{ r.reservationCode }}</div>
+                  <div class="small text-muted">{{ r.customerName }} · Table {{ r.tableNumber }} · {{ r.guestCount }} guest{{ r.guestCount === 1 ? '' : 's' }} · {{ r.reservationDate }} {{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</div>
+                </div>
+                <span class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="copyCode(r.reservationCode)"><i class="bi bi-clipboard me-1"></i>Copy code</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="printSlip(r)"><i class="bi bi-printer me-1"></i>Print</button>
+                </span>
+              </div>
+            </div>
+          }
         </form>
       </section>
     </div>
+
+    <section class="panel panel-pad mt-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0"><i class="bi bi-hourglass-split me-2"></i>Waitlist</h2>
+        <span class="text-muted small">For {{ waitDate() }} — add guests when a slot is full, seat them when a table frees up.</span>
+      </div>
+      <form class="toolbar mb-3" (ngSubmit)="addWaitlist()" novalidate>
+        <input class="form-control" style="width:170px" placeholder="Guest name *" [(ngModel)]="wlName" name="wlName" required aria-label="Waitlist guest name">
+        <input class="form-control" style="width:150px" placeholder="Phone *" [(ngModel)]="wlPhone" name="wlPhone" required aria-label="Waitlist phone">
+        <input type="time" class="form-control" style="width:125px" [(ngModel)]="wlTime" name="wlTime" aria-label="Waitlist time">
+        <input type="number" min="1" class="form-control" style="width:110px" placeholder="Guests" [(ngModel)]="wlGuests" name="wlGuests" aria-label="Waitlist guests">
+        <button type="submit" class="btn btn-accent" [disabled]="wlBusy()"><i class="bi bi-plus-lg me-1"></i>Add to waitlist</button>
+      </form>
+      @if (waitlist().length === 0) {
+        <div class="empty-state py-3"><i class="bi bi-hourglass"></i>Nobody is waiting for {{ waitDate() }}.</div>
+      } @else {
+        <div class="table-responsive"><table class="table mb-0">
+          <thead><tr><th>Guest</th><th>Phone</th><th>Time</th><th>Guests</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (w of waitlist(); track w.waitlistId) {
+              <tr>
+                <td class="fw-semibold">{{ w.customerName }}</td>
+                <td class="num">{{ w.phone }}</td>
+                <td class="num">{{ w.startTime.slice(0, 5) }}</td>
+                <td class="num">{{ w.guestCount }}</td>
+                <td><app-status-badge [status]="w.status" /></td>
+                <td class="text-end text-nowrap">
+                  @if (w.status === 'WAITING') {
+                    <button class="btn btn-sm btn-accent me-1" (click)="setWaitlist(w, 'SEATED')"><i class="bi bi-person-check me-1"></i>Seat</button>
+                    <button class="btn btn-sm btn-outline-warning me-1" (click)="setWaitlist(w, 'CANCELLED')">Cancel</button>
+                  }
+                  @if (auth.isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="removeWaitlist(w)" title="Delete" aria-label="Delete waitlist entry"><i class="bi bi-trash"></i></button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+
+    @if (printRes(); as r) {
+      <div class="print-area">
+        <h3>Reservation — {{ r.reservationCode }}</h3>
+        <div>Guest: <strong>{{ r.customerName }}</strong> ({{ r.customerPhone }})</div>
+        <div>Table: <strong>{{ r.tableNumber }}</strong> · {{ r.guestCount }} guest{{ r.guestCount === 1 ? '' : 's' }}</div>
+        <div>When: {{ r.reservationDate }} · {{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</div>
+        <div>Status: {{ r.status }}@if (r.specialRequest) { · Request: {{ r.specialRequest }} }</div>
+      </div>
+    }
   `,
 })
 export class Reservations implements OnInit {
   private api = inject(ApiService);
   private fb = inject(FeedbackService);
   private builder = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  auth = inject(AuthService);
 
   items = signal<Reservation[]>([]);
   filtered = signal<Reservation[]>([]);
@@ -195,6 +265,15 @@ export class Reservations implements OnInit {
   editingId = signal<number | null>(null);
   expandedId = signal<number | null>(null);
   showNewCustomer = signal(false);
+  lastBooked = signal<Reservation | null>(null);
+  printRes = signal<Reservation | null>(null);
+  waitlist = signal<WaitlistEntry[]>([]);
+  waitDate = signal(todayISO());
+  wlBusy = signal(false);
+  wlName = '';
+  wlPhone = '';
+  wlTime = '19:00';
+  wlGuests: number | null = 2;
 
   dateCtl = this.builder.control(todayISO());
   statusCtl = this.builder.control('');
@@ -217,7 +296,10 @@ export class Reservations implements OnInit {
   err(name: string) { return fieldError(this.form, name); }
 
   ngOnInit() {
-    this.dateCtl.valueChanges.subscribe(() => this.load());
+    this.route.queryParams.subscribe(q => {
+      if (q['q']) this.searchCtl.setValue(String(q['q']));
+    });
+    this.dateCtl.valueChanges.subscribe(v => { this.waitDate.set(v ?? todayISO()); this.load(); this.loadWaitlist(); });
     this.statusCtl.valueChanges.subscribe(() => this.load());
     this.searchCtl.valueChanges.subscribe(() => this.applyFilter());
     // live availability whenever slot inputs change
@@ -226,6 +308,7 @@ export class Reservations implements OnInit {
     });
     this.loadLookups();
     this.load();
+    this.loadWaitlist();
     this.checkAvailability(this.form.getRawValue());
   }
 
@@ -288,8 +371,9 @@ export class Reservations implements OnInit {
     const body: any = { ...v, status: id ? v.status : 'BOOKED' };
     const call = id ? this.api.updateReservation(id, body) : this.api.createReservation(body);
     call.subscribe({
-      next: () => {
+      next: saved => {
         this.saving.set(false);
+        this.lastBooked.set(saved);
         this.fb.success(id ? 'Reservation updated.' : 'Table booked — reservation confirmed.');
         if (!id && v.reservationDate) this.dateCtl.setValue(v.reservationDate);
         this.reset(); this.load();
@@ -327,6 +411,67 @@ export class Reservations implements OnInit {
   setStatus(r: Reservation, status: string) {
     this.api.setReservationStatus(r.reservationId, status).subscribe({
       next: () => { this.fb.success(`Reservation marked ${status}.`); this.load(); },
+      error: err => this.fb.error(ApiService.errorMessage(err)),
+    });
+  }
+
+  exportCsv() {
+    const date = this.dateCtl.value ?? undefined;
+    this.api.exportReservationsCsv(date, `reservations-${date ?? 'all'}.csv`);
+    this.fb.success('CSV download started.');
+  }
+
+  copyCode(code: string) {
+    navigator.clipboard?.writeText(code).then(
+      () => this.fb.success(`Copied ${code}`),
+      () => this.fb.info(code),
+    );
+  }
+
+  printSlip(r: Reservation) {
+    this.printRes.set(r);
+    setTimeout(() => window.print(), 60);
+  }
+
+  loadWaitlist() {
+    this.api.waitlist(this.waitDate()).subscribe({
+      next: list => this.waitlist.set(list),
+      error: err => this.fb.error(ApiService.errorMessage(err)),
+    });
+  }
+
+  addWaitlist() {
+    if (!this.wlName.trim() || !this.wlPhone.trim()) { this.fb.error('Waitlist needs a guest name and phone.'); return; }
+    this.wlBusy.set(true);
+    this.api.createWaitlist({
+      customerName: this.wlName.trim(), phone: this.wlPhone.trim(),
+      reservationDate: this.waitDate(), startTime: this.wlTime || '19:00',
+      guestCount: this.wlGuests ?? 2, notes: '',
+    }).subscribe({
+      next: w => {
+        this.wlBusy.set(false);
+        this.waitlist.update(list => [...list, w].sort((a, b) => a.startTime.localeCompare(b.startTime)));
+        this.wlName = ''; this.wlPhone = '';
+        this.fb.success(`${w.customerName} added to the waitlist.`);
+      },
+      error: err => { this.wlBusy.set(false); this.fb.error(ApiService.errorMessage(err)); },
+    });
+  }
+
+  setWaitlist(w: WaitlistEntry, status: string) {
+    this.api.setWaitlistStatus(w.waitlistId, status).subscribe({
+      next: updated => {
+        this.waitlist.update(list => list.map(x => x.waitlistId === updated.waitlistId ? updated : x));
+        this.fb.success(status === 'SEATED' ? `${updated.customerName} marked seated — assign a table by booking.` : 'Waitlist entry cancelled.');
+      },
+      error: err => this.fb.error(ApiService.errorMessage(err)),
+    });
+  }
+
+  async removeWaitlist(w: WaitlistEntry) {
+    if (!await this.fb.confirm('Delete waitlist entry?', `"${w.customerName}" will be removed from the waitlist.`, 'Delete')) return;
+    this.api.deleteWaitlist(w.waitlistId).subscribe({
+      next: () => { this.waitlist.update(list => list.filter(x => x.waitlistId !== w.waitlistId)); this.fb.success('Waitlist entry deleted.'); },
       error: err => this.fb.error(ApiService.errorMessage(err)),
     });
   }
