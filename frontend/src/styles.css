@@ -219,6 +219,32 @@ h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
 .btn:focus-visible, a:focus-visible, .form-control:focus, .form-select:focus, button:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
+/* ---------- table row actions: one quiet, uniform set ----------
+   Neutral bordered buttons in the panel palette; colour appears only on
+   hover/focus (accent for edit/view/print, red tint for delete) and on the
+   single primary workflow button (Check in / Seat), which stays solid. */
+.row-actions { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.row-actions.wrap { flex-wrap: wrap; }
+.row-actions .action-btn {
+  height: 32px; min-width: 32px; padding: 0 8px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);
+  font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.row-actions .action-btn:hover {
+  background: var(--accent-wash); color: var(--accent-dark);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+}
+.row-actions .action-btn:active { transform: scale(.96); }
+.row-actions .action-btn.danger { color: var(--bad); }
+.row-actions .action-btn.danger:hover {
+  background: var(--bad-bg); color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 38%, var(--line));
+}
+.row-actions .action-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 3px var(--accent-soft); }
+.row-actions .btn-sm { height: 32px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .form-control, .form-select { border-radius: 9px; border-color: #c2cfc2; caret-color: var(--accent); background-color: var(--panel); color: var(--ink); }
 .form-control.is-invalid, .form-select.is-invalid { border-color: var(--bad); }
 .invalid-feedback { display: block; }
@@ -306,9 +332,9 @@ label.form-label { font-weight: 620; font-size: 13.5px; margin-bottom: 5px; }
 .skel-line { height: 16px; border-radius: 6px; background: var(--neutral-bg); }
 .skel-line.w60 { width: 60%; } .skel-line.w80 { width: 80%; } .skel-line.w45 { width: 45%; }
 .confirm-slip { border: 1px solid var(--line); border-radius: 9px; background: var(--accent-wash); padding: 12px 14px; }
-.menu-thumb { width: 44px; height: 44px; border-radius: 9px; object-fit: cover; display: block; background: var(--accent-soft); }
+.menu-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block; background: var(--accent-soft); }
 .menu-initials {
-  width: 44px; height: 44px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark);
+  width: 36px; height: 36px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark);
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
 }
 .print-area { display: none; }

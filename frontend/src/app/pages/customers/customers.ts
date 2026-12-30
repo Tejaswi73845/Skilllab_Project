@@ -15,7 +15,7 @@ import { fieldError } from '../../core/form-helpers';
     <p class="page-sub mb-4">Guest profiles used when making reservations. A customer with upcoming reservations cannot be deleted.</p>
 
     <div class="row g-3">
-      <section class="col-lg-7">
+      <section class="col-lg-8">
         <div class="panel panel-pad">
           <div class="toolbar mb-3">
             <div class="search-box"><i class="bi bi-search"></i><input class="form-control" placeholder="Search name, phone or email…" [formControl]="searchCtl" aria-label="Search customers"></div>
@@ -35,8 +35,10 @@ import { fieldError } from '../../core/form-helpers';
                     <td class="text-muted">{{ c.email || '—' }}</td>
                     <td class="text-muted">{{ c.notes || '—' }}</td>
                     <td class="text-end text-nowrap">
-                      <button class="btn btn-sm btn-outline-secondary me-1" (click)="edit(c)" title="Edit" aria-label="Edit customer"><i class="bi bi-pencil"></i></button>
-                      <button class="btn btn-sm btn-outline-danger" (click)="remove(c)" title="Delete" aria-label="Delete customer"><i class="bi bi-trash"></i></button>
+                      <span class="row-actions">
+                        <button type="button" class="action-btn" (click)="edit(c)" title="Edit customer" aria-label="Edit customer"><i class="bi bi-pencil"></i>Edit</button>
+                        <button type="button" class="action-btn danger" (click)="remove(c)" title="Delete customer" aria-label="Delete customer"><i class="bi bi-trash"></i>Delete</button>
+                      </span>
                     </td>
                   </tr>
                 }
@@ -46,7 +48,7 @@ import { fieldError } from '../../core/form-helpers';
         </div>
       </section>
 
-      <section class="col-lg-5">
+      <section class="col-lg-4">
         <form class="panel panel-pad form-panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <h2 class="h5 mb-3">{{ editingId() ? 'Edit customer' : 'Register customer' }}</h2>
           <div class="mb-3">

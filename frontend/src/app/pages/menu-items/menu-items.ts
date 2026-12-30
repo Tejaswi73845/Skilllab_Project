@@ -16,7 +16,7 @@ import { fieldError } from '../../core/form-helpers';
     <p class="page-sub mb-4">Dishes and drinks with prices, category and dietary label. Item codes must be unique.</p>
 
     <div class="row g-3">
-      <section class="col-lg-7">
+      <section class="col-lg-8">
         <div class="panel panel-pad">
           <div class="toolbar mb-3">
             <div class="search-box"><i class="bi bi-search"></i><input class="form-control" placeholder="Search name or code…" [formControl]="searchCtl" aria-label="Search menu items"></div>
@@ -36,13 +36,15 @@ import { fieldError } from '../../core/form-helpers';
                   <tr>
                     <td>@if (i.imageUrl) { <img class="menu-thumb" [src]="i.imageUrl" [alt]="i.itemName" loading="lazy"> } @else { <span class="menu-initials">{{ initials(i.itemName) }}</span> }</td>
                     <td class="num fw-semibold text-nowrap">{{ i.itemCode }}</td>
-                    <td style="min-width:158px"><span class="fw-semibold">{{ i.itemName }}</span><br><span class="text-muted small">{{ i.dietaryLabel || 'Regular' }}</span></td>
+                    <td style="min-width:104px"><span class="fw-semibold">{{ i.itemName }}</span><br><span class="text-muted small">{{ i.dietaryLabel || 'Regular' }}</span></td>
                     <td class="text-muted">{{ i.categoryName }}</td>
                     <td class="num text-nowrap">₹{{ i.price }}</td>
                     <td><app-status-badge [status]="i.availabilityStatus" /></td>
                     <td class="text-end text-nowrap">
-                      <button class="btn btn-sm btn-outline-secondary me-1" (click)="edit(i)" title="Edit" aria-label="Edit item"><i class="bi bi-pencil"></i></button>
-                      <button class="btn btn-sm btn-outline-danger" (click)="remove(i)" title="Delete" aria-label="Delete item"><i class="bi bi-trash"></i></button>
+                      <span class="row-actions">
+                        <button type="button" class="action-btn" (click)="edit(i)" title="Edit menu item" aria-label="Edit menu item"><i class="bi bi-pencil"></i>Edit</button>
+                        <button type="button" class="action-btn danger" (click)="remove(i)" title="Delete menu item" aria-label="Delete menu item"><i class="bi bi-trash"></i>Delete</button>
+                      </span>
                     </td>
                   </tr>
                 }
@@ -52,7 +54,7 @@ import { fieldError } from '../../core/form-helpers';
         </div>
       </section>
 
-      <section class="col-lg-5">
+      <section class="col-lg-4">
         <form class="panel panel-pad form-panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <h2 class="h5 mb-3">{{ editingId() ? 'Edit menu item' : 'Add menu item' }}</h2>
           <div class="row g-2 mb-3">

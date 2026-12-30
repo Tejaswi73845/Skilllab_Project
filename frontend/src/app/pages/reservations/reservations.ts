@@ -18,7 +18,7 @@ import { fieldError, todayISO } from '../../core/form-helpers';
     <p class="page-sub mb-4">Book, check in and cancel table reservations. The backend rejects overlapping bookings for the same table and parties larger than the table's capacity — try it with the availability checker below.</p>
 
     <div class="row g-3">
-      <section class="col-lg-7">
+      <section class="col-lg-8">
         <div class="panel panel-pad">
           <div class="toolbar mb-3">
             <input type="date" class="form-control" style="width:165px" [formControl]="dateCtl" aria-label="Reservation date">
@@ -40,28 +40,28 @@ import { fieldError, todayISO } from '../../core/form-helpers';
                 @for (r of filtered(); track r.reservationId) {
                   <tr>
                     <td class="num text-nowrap">{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</td>
-                    <td style="min-width:122px"><span class="fw-semibold">{{ r.customerName }}</span><br><span class="text-muted small text-nowrap">{{ r.reservationCode }}</span></td>
+                    <td style="min-width:118px"><span class="fw-semibold">{{ r.customerName }}</span><br><span class="text-muted small">{{ r.reservationCode }}</span></td>
                     <td class="text-nowrap fw-semibold">{{ r.tableNumber }}</td>
                     <td class="num">{{ r.guestCount }}</td>
                     <td><app-status-badge [status]="r.status" /></td>
-                    <td class="text-end" style="min-width:224px">
-                      <div class="d-inline-flex flex-wrap gap-1 justify-content-end" style="max-width:224px">
-                        <button class="btn btn-sm btn-outline-secondary" (click)="toggleDetail(r.reservationId)" title="Details"><i class="bi bi-eye"></i></button>
-                        <button class="btn btn-sm btn-outline-secondary" (click)="printSlip(r)" title="Print slip" aria-label="Print reservation slip"><i class="bi bi-printer"></i></button>
+                    <td class="text-end" style="min-width:202px">
+                      <span class="row-actions wrap">
+                        <button type="button" class="action-btn" (click)="toggleDetail(r.reservationId)" title="Reservation details" aria-label="Reservation details"><i class="bi bi-eye"></i></button>
+                        <button type="button" class="action-btn" (click)="printSlip(r)" title="Print reservation slip" aria-label="Print reservation slip"><i class="bi bi-printer"></i></button>
                         @if (r.status === 'BOOKED') {
-                          <button class="btn btn-sm btn-accent" (click)="checkIn(r)"><i class="bi bi-person-check"></i> Check in</button>
+                          <button type="button" class="btn btn-sm btn-accent" (click)="checkIn(r)"><i class="bi bi-person-check"></i>Check in</button>
                         }
                         @if (r.status === 'SEATED') {
-                          <button class="btn btn-sm btn-outline-success" (click)="setStatus(r, 'COMPLETED')"><i class="bi bi-check-lg"></i> Complete</button>
+                          <button type="button" class="action-btn" (click)="setStatus(r, 'COMPLETED')" title="Mark completed" aria-label="Mark completed"><i class="bi bi-check-lg"></i>Complete</button>
                         }
                         @if (r.status === 'BOOKED' || r.status === 'SEATED') {
-                          <button class="btn btn-sm btn-outline-warning" (click)="cancel(r)">Cancel</button>
+                          <button type="button" class="action-btn" (click)="cancel(r)">Cancel</button>
                         }
                         @if (r.status !== 'CANCELLED') {
-                          <button class="btn btn-sm btn-outline-secondary" (click)="edit(r)" title="Edit"><i class="bi bi-pencil"></i></button>
+                          <button type="button" class="action-btn" (click)="edit(r)" title="Edit reservation" aria-label="Edit reservation"><i class="bi bi-pencil"></i></button>
                         }
-                        <button class="btn btn-sm btn-outline-danger" (click)="remove(r)" title="Delete"><i class="bi bi-trash"></i></button>
-                      </div>
+                        <button type="button" class="action-btn danger" (click)="remove(r)" title="Delete reservation" aria-label="Delete reservation"><i class="bi bi-trash"></i></button>
+                      </span>
                     </td>
                   </tr>
                   @if (expandedId() === r.reservationId) {
@@ -78,7 +78,7 @@ import { fieldError, todayISO } from '../../core/form-helpers';
         </div>
       </section>
 
-      <section class="col-lg-5">
+      <section class="col-lg-4">
         <form class="panel panel-pad form-panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <h2 class="h5 mb-1">{{ editingId() ? 'Edit reservation' : 'New reservation' }}</h2>
           <p class="text-muted small mb-3">Availability is checked live for the date, time and party size you enter.</p>
@@ -222,11 +222,13 @@ import { fieldError, todayISO } from '../../core/form-helpers';
                 <td class="num">{{ w.guestCount }}</td>
                 <td><app-status-badge [status]="w.status" /></td>
                 <td class="text-end text-nowrap">
-                  @if (w.status === 'WAITING') {
-                    <button class="btn btn-sm btn-accent me-1" (click)="setWaitlist(w, 'SEATED')"><i class="bi bi-person-check me-1"></i>Seat</button>
-                    <button class="btn btn-sm btn-outline-warning me-1" (click)="setWaitlist(w, 'CANCELLED')">Cancel</button>
-                  }
-                  @if (auth.isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="removeWaitlist(w)" title="Delete" aria-label="Delete waitlist entry"><i class="bi bi-trash"></i></button> }
+                  <span class="row-actions">
+                    @if (w.status === 'WAITING') {
+                      <button type="button" class="btn btn-sm btn-accent" (click)="setWaitlist(w, 'SEATED')"><i class="bi bi-person-check"></i>Seat</button>
+                      <button type="button" class="action-btn" (click)="setWaitlist(w, 'CANCELLED')">Cancel</button>
+                    }
+                    @if (auth.isAdmin()) { <button type="button" class="action-btn danger" (click)="removeWaitlist(w)" title="Delete waitlist entry" aria-label="Delete waitlist entry"><i class="bi bi-trash"></i></button> }
+                  </span>
                 </td>
               </tr>
             }
