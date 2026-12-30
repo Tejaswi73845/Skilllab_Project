@@ -30,10 +30,24 @@
   --shadow-pop: 0 10px 30px rgb(19 39 32 / .2);
 }
 
-/* Accent presets (Settings → Theme). Tints derive via color-mix. */
-html[data-accent="terracotta"] { --accent: #a84b2a; --accent-dark: #8a3b20; }
-html[data-accent="olive"] { --accent: #5c7028; --accent-dark: #475a1f; }
-html[data-accent="navy"] { --accent: #2557a7; --accent-dark: #1d4486; }
+/* Accent presets (Settings → Theme). Each preset recolours the whole room,
+   not just the logo: the dark spine, page ground, and border tints follow the
+   accent (Teal is the :root default above; its tokens are the ones in :root). */
+html[data-accent="terracotta"] {
+  --accent: #a84b2a; --accent-dark: #8a3b20;
+  --spine: #2b1810; --spine-line: #4a2a1c; --spine-ink: #e8d5c6;
+  --ground: #f4ede6; --line: #ddcfc0; --line-soft: #eadfd2;
+}
+html[data-accent="olive"] {
+  --accent: #5c7028; --accent-dark: #475a1f;
+  --spine: #212a11; --spine-line: #39431f; --spine-ink: #dde3c6;
+  --ground: #eff1e3; --line: #d2d8ba; --line-soft: #e7ebcf;
+}
+html[data-accent="navy"] {
+  --accent: #2557a7; --accent-dark: #1d4486;
+  --spine: #11253e; --spine-line: #21405f; --spine-ink: #ccdaf0;
+  --ground: #eaeff6; --line: #c8d5e6; --line-soft: #dde7f1;
+}
 
 /* Dark mode (Settings → Theme, or saved theme_mode=dark) */
 html[data-theme="dark"] {
@@ -80,7 +94,7 @@ body {
 }
 h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
 ::selection { background: var(--accent); color: #fff; }
-* { scrollbar-width: thin; scrollbar-color: #9db3a4 transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
 
 /* ---------- shell: green-ink spine + sticky topbar ---------- */
 .shell { display: flex; min-height: 100vh; align-items: stretch; }
@@ -96,7 +110,7 @@ h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
 }
 .brand-name { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 22px; font-weight: 600; line-height: 1.05; color: #fff; }
 .brand-sub { font-size: 12px; color: var(--spine-ink); margin-top: 2px; }
-.nav-group-label { font-size: 12.5px; font-weight: 600; color: #8fae9c; padding: 14px 10px 5px; }
+.nav-group-label { font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--spine-ink) 68%, transparent); padding: 14px 10px 5px; }
 .nav-item {
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
   color: var(--spine-ink); text-decoration: none; font-weight: 500; font-size: 14.5px; margin-bottom: 1px; width: 100%;
@@ -110,7 +124,7 @@ h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
 }
 .nav-item i { font-size: 16px; }
 .sidebar-foot { margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid var(--spine-line); }
-.shell-note { font-size: 12px; color: #8fae9c; }
+.shell-note { font-size: 12px; color: color-mix(in srgb, var(--spine-ink) 68%, transparent); }
 
 .content-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
@@ -245,7 +259,7 @@ h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
 }
 .row-actions .action-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 3px var(--accent-soft); }
 .row-actions .btn-sm { height: 32px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-.form-control, .form-select { border-radius: 9px; border-color: #c2cfc2; caret-color: var(--accent); background-color: var(--panel); color: var(--ink); }
+.form-control, .form-select { border-radius: 9px; border-color: var(--line); caret-color: var(--accent); background-color: var(--panel); color: var(--ink); }
 .form-control.is-invalid, .form-select.is-invalid { border-color: var(--bad); }
 .invalid-feedback { display: block; }
 label.form-label { font-weight: 620; font-size: 13.5px; margin-bottom: 5px; }
@@ -326,7 +340,7 @@ label.form-label { font-weight: 620; font-size: 13.5px; margin-bottom: 5px; }
 /* ---------- forms / empty / loading ---------- */
 .form-panel { position: sticky; top: 86px; border-top: 3px solid var(--accent); }
 .empty-state { text-align: center; padding: 34px 18px; color: var(--muted); }
-.empty-state i { font-size: 30px; display: block; margin-bottom: 8px; color: #9db3a4; }
+.empty-state i { font-size: 30px; display: block; margin-bottom: 8px; color: color-mix(in srgb, var(--accent) 42%, var(--panel)); }
 .skeleton { color: var(--muted); padding: 18px 4px; }
 .skel-lines { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px; }
 .skel-line { height: 16px; border-radius: 6px; background: var(--neutral-bg); }
@@ -366,12 +380,12 @@ label.form-label { font-weight: 620; font-size: 13.5px; margin-bottom: 5px; }
 }
 .login-side .brand-name { color: #fff; font-size: 26px; }
 .login-side h2 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 38px; font-weight: 600; line-height: 1.15; margin: 56px 0 14px; max-width: 17ch; text-wrap: balance; color: #fff; }
-.login-side p { color: #a9bcae; max-width: 44ch; }
+.login-side p { color: color-mix(in srgb, var(--spine-ink) 82%, transparent); max-width: 44ch; }
 .login-points { list-style: none; padding: 0; margin: 26px 0 0; display: flex; flex-direction: column; gap: 12px; }
 .login-points li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; }
 .login-points i { color: var(--brass); margin-top: 2px; }
-.login-side .demo-creds { margin-top: auto; background: rgb(255 255 255 / .05); border-color: var(--spine-line); color: #d8e2d9; }
-.login-side .demo-creds code { color: #8fd8bc; }
+.login-side .demo-creds { margin-top: auto; background: rgb(255 255 255 / .05); border-color: var(--spine-line); color: var(--spine-ink); }
+.login-side .demo-creds code { color: color-mix(in srgb, var(--accent) 45%, #ffffff); }
 .login-form-side { display: flex; align-items: center; justify-content: center; padding: 32px 24px; background: var(--ground); }
 .login-card { width: 100%; max-width: 400px; padding: 30px 28px; border-top: 3px solid var(--accent); }
 .login-brand { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 32px; font-weight: 600; line-height: 1.1; }
