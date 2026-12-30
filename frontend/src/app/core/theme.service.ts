@@ -5,21 +5,21 @@ export type ThemeMode = 'light' | 'dark';
 export type ThemeAccent = 'terracotta' | 'olive' | 'teal' | 'navy';
 
 export const ACCENT_PRESETS: { id: ThemeAccent; label: string; hex: string }[] = [
-  { id: 'terracotta', label: 'Terracotta', hex: '#9a3412' },
-  { id: 'olive', label: 'Olive', hex: '#4f6128' },
-  { id: 'teal', label: 'Teal', hex: '#0f766e' },
-  { id: 'navy', label: 'Navy', hex: '#1e40af' },
+  { id: 'terracotta', label: 'Clay', hex: '#a84b2a' },
+  { id: 'olive', label: 'Olive', hex: '#5c7028' },
+  { id: 'teal', label: 'Teal', hex: '#0b6b57' },
+  { id: 'navy', label: 'Navy', hex: '#2557a7' },
 ];
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   mode = signal<ThemeMode>('light');
-  accent = signal<ThemeAccent>('terracotta');
+  accent = signal<ThemeAccent>('teal');
 
   /** Apply a theme saved in Settings (called on login/app start). */
   applyFromSettings(s: Pick<AppSettings, 'themeMode' | 'themeAccent'>) {
     this.mode.set(s.themeMode === 'dark' ? 'dark' : 'light');
-    this.accent.set((['terracotta', 'olive', 'teal', 'navy'] as ThemeAccent[]).includes(s.themeAccent as ThemeAccent) ? s.themeAccent as ThemeAccent : 'terracotta');
+    this.accent.set((['terracotta', 'olive', 'teal', 'navy'] as ThemeAccent[]).includes(s.themeAccent as ThemeAccent) ? s.themeAccent as ThemeAccent : 'teal');
     this.applyDom();
   }
 

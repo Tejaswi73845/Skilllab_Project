@@ -84,12 +84,12 @@ export class Settings implements OnInit {
     closeTime: ['', Validators.required],
     maxDurationMinutes: [240, [Validators.required, Validators.min(30), Validators.max(480)]],
     themeMode: ['light'],
-    themeAccent: ['terracotta'],
+    themeAccent: ['teal'],
   });
 
   setTheme(mode: 'light' | 'dark', accent: 'terracotta' | 'olive' | 'teal' | 'navy') {
     const m = mode === 'dark' ? 'dark' : 'light';
-    const a = accent ?? 'terracotta';
+    const a = accent ?? 'teal';
     this.form.patchValue({ themeMode: m, themeAccent: a });
     this.theme.preview(m, a);
   }
@@ -99,7 +99,7 @@ export class Settings implements OnInit {
   ngOnInit() {
     if (!this.auth.isAdmin()) return;
     this.api.settings().subscribe({
-      next: s => this.form.patchValue({ restaurantName: s.restaurantName, openTime: s.openTime.slice(0, 5), closeTime: s.closeTime.slice(0, 5), maxDurationMinutes: s.maxDurationMinutes, themeMode: s.themeMode ?? 'light', themeAccent: s.themeAccent ?? 'terracotta' }),
+      next: s => this.form.patchValue({ restaurantName: s.restaurantName, openTime: s.openTime.slice(0, 5), closeTime: s.closeTime.slice(0, 5), maxDurationMinutes: s.maxDurationMinutes, themeMode: s.themeMode ?? 'light', themeAccent: s.themeAccent ?? 'teal' }),
       error: e => this.fb.error(ApiService.errorMessage(e)),
     });
   }
@@ -109,7 +109,7 @@ export class Settings implements OnInit {
     const v = this.form.getRawValue();
     if (v.closeTime! <= v.openTime!) { this.fb.error('Closing time must be after opening time.'); return; }
     this.saving.set(true);
-    this.api.updateSettings({ restaurantName: v.restaurantName ?? '', openTime: v.openTime ?? '', closeTime: v.closeTime ?? '', maxDurationMinutes: v.maxDurationMinutes ?? 240, themeMode: v.themeMode ?? 'light', themeAccent: v.themeAccent ?? 'terracotta' }).subscribe({
+    this.api.updateSettings({ restaurantName: v.restaurantName ?? '', openTime: v.openTime ?? '', closeTime: v.closeTime ?? '', maxDurationMinutes: v.maxDurationMinutes ?? 240, themeMode: v.themeMode ?? 'light', themeAccent: v.themeAccent ?? 'teal' }).subscribe({
       next: s => { this.saving.set(false); this.form.patchValue(s); this.fb.success('Settings saved — booking rules updated.'); },
       error: err => { this.saving.set(false); this.fb.error(ApiService.errorMessage(err)); },
     });

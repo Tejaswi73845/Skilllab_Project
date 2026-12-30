@@ -36,7 +36,7 @@ import { fieldError } from '../../core/form-helpers';
                   <tr>
                     <td>@if (i.imageUrl) { <img class="menu-thumb" [src]="i.imageUrl" [alt]="i.itemName" loading="lazy"> } @else { <span class="menu-initials">{{ initials(i.itemName) }}</span> }</td>
                     <td class="num fw-semibold text-nowrap">{{ i.itemCode }}</td>
-                    <td><span class="fw-semibold">{{ i.itemName }}</span><br><span class="text-muted small">{{ i.dietaryLabel || 'Regular' }}</span></td>
+                    <td style="min-width:158px"><span class="fw-semibold">{{ i.itemName }}</span><br><span class="text-muted small">{{ i.dietaryLabel || 'Regular' }}</span></td>
                     <td class="text-muted">{{ i.categoryName }}</td>
                     <td class="num text-nowrap">₹{{ i.price }}</td>
                     <td><app-status-badge [status]="i.availabilityStatus" /></td>

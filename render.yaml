@@ -1,0 +1,14 @@
+# Render Blueprint: single Docker web service (Angular embedded in the Spring Boot jar).
+# Render has no free MySQL, so the free demo runs on in-memory H2 (seeded on startup,
+# resets on restart/sleep). For a persistent external MySQL instead: remove
+# SPRING_PROFILES_ACTIVE and set DB_URL / DB_USERNAME / DB_PASSWORD in the dashboard.
+services:
+  - type: web
+    name: restaurant-reservation
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: h2
+      - key: JWT_SECRET
+        generateValue: true

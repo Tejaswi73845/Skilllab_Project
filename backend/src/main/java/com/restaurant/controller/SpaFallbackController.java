@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SpaFallbackController {
 
-    @GetMapping({"/dashboard", "/reservations", "/menu-items",
-            "/menu-categories", "/dining-tables", "/customers"})
+    @GetMapping({"/login", "/dashboard", "/reservations", "/menu-items",
+            "/menu-categories", "/dining-tables", "/customers", "/settings"})
     public String forwardToIndex() {
         return "forward:/index.html";
     }

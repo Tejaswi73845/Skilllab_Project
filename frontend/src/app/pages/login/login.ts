@@ -14,7 +14,7 @@ import { ApiService } from '../../core/api.service';
       <aside class="login-side">
         <div class="brand" style="border:0;margin:0;padding:0">
           <span class="brand-mark"><i class="bi bi-cup-hot"></i></span>
-          <span><div class="brand-name">La Table</div><div class="brand-sub" style="color:#cbbca6">Reception desk</div></span>
+          <span><div class="brand-name">La Table</div><div class="brand-sub">Reception desk</div></span>
         </div>
         <h2>Every table, booked.</h2>
         <p>Reservations, menu and floor operations for the front desk — in one calm, professional console.</p>

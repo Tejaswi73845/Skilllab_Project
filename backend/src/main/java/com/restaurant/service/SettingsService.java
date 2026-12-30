@@ -74,7 +74,7 @@ public class SettingsService {
     public String getThemeMode() { return value(K_THEME_MODE, "light"); }
 
     @Transactional(readOnly = true)
-    public String getThemeAccent() { return value(K_THEME_ACCENT, "terracotta"); }
+    public String getThemeAccent() { return value(K_THEME_ACCENT, "teal"); }
 
     public void ensureDefaults() {
         setIfAbsent(K_NAME, "La Table");
@@ -82,7 +82,7 @@ public class SettingsService {
         setIfAbsent(K_CLOSE, "23:00");
         setIfAbsent(K_MAX, "240");
         setIfAbsent(K_THEME_MODE, "light");
-        setIfAbsent(K_THEME_ACCENT, "terracotta");
+        setIfAbsent(K_THEME_ACCENT, "teal");
     }
 
     private void setIfAbsent(String k, String v) { if (repo.findBySettingKey(k).isEmpty()) set(k, v); }

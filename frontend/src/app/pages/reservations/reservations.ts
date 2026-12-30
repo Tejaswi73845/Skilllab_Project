@@ -44,8 +44,8 @@ import { fieldError, todayISO } from '../../core/form-helpers';
                     <td class="text-nowrap fw-semibold">{{ r.tableNumber }}</td>
                     <td class="num">{{ r.guestCount }}</td>
                     <td><app-status-badge [status]="r.status" /></td>
-                    <td class="text-end">
-                      <div class="d-inline-flex flex-wrap gap-1 justify-content-end" style="max-width:172px">
+                    <td class="text-end" style="min-width:224px">
+                      <div class="d-inline-flex flex-wrap gap-1 justify-content-end" style="max-width:224px">
                         <button class="btn btn-sm btn-outline-secondary" (click)="toggleDetail(r.reservationId)" title="Details"><i class="bi bi-eye"></i></button>
                         <button class="btn btn-sm btn-outline-secondary" (click)="printSlip(r)" title="Print slip" aria-label="Print reservation slip"><i class="bi bi-printer"></i></button>
                         @if (r.status === 'BOOKED') {
