@@ -152,3 +152,6 @@ photos (URL), global reservation search in the topbar.
 Excluded by design: **customer accounts/portal** (customers are records staff
 manage, they never log in), online ordering, payments, delivery, POS billing,
 kitchen operations.
+
+## Contributors
+- Rohith (@rohithntholocron)
